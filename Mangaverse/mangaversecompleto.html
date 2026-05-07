@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MangáVerse – Biblioteca Virtual</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --purple: #7c3aed;
+      --blue: #2563eb;
+      --purple-light: #a78bfa;
+      --blue-light: #60a5fa;
+      --bg: #07050f;
+      --card-bg: #0e0620;
+      --border: #1e0a3c;
+      --text: #ede9fe;
+      --muted: #6b5f8a;
+      --tag-bg: #1a0535;
+      --tag-border: #3b1170;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: 'Outfit', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #snow {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+
+    .content { position: relative; z-index: 1; display: flex; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px; background: #0a0419; border-right: 1px solid var(--border);
+      padding: 2rem 1rem; height: 100vh; position: sticky; top: 0; overflow-y: auto;
+    }
+    .sidebar h3 { color: var(--purple-light); margin-bottom: 1rem; font-size: 18px; }
+
+    .genre-btn {
+      display: block; width: 100%; padding: 10px 14px; margin: 6px 0;
+      background: var(--tag-bg); border: 1px solid var(--tag-border);
+      color: var(--text); border-radius: 8px; text-align: left;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .genre-btn:hover, .genre-btn.active {
+      background: var(--purple); border-color: var(--purple-light);
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1; padding: 2rem;
+    }
+
+    .search-bar {
+      width: 100%; max-width: 600px; margin-bottom: 2rem;
+      padding: 14px 20px; background: #0e0620; border: 1px solid var(--border);
+      border-radius: 12px; color: white; font-size: 16px;
+    }
+
+    .hero { padding: 2.5rem 2.5rem 2rem; border-bottom: 1px solid var(--border); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      transition: all .25s ease;
+    }
+    .card:hover {
+      transform: translateY(-10px) scale(1.03);
+      border-color: var(--purple);
+      box-shadow: 0 12px 40px #7c3aed44;
+    }
+
+    .cover-wrap {
+      width: 100%; aspect-ratio: 2/3;
+      position: relative; overflow: hidden;
+      background: #110828;
+    }
+    .cover-wrap img {
+      width: 100%; height: 100%;
+      object-fit: cover; transition: transform .35s ease;
+    }
+    .card:hover .cover-wrap img { transform: scale(1.08); }
+
+    .cover-fallback {
+      width: 100%; height: 100%;
+      display: none; align-items: center; justify-content: center;
+      font-size: 48px; background: linear-gradient(160deg, #12002a, #001840);
+      color: #6b5f8a;
+    }
+
+    .badge {
+      position: absolute; top: 8px; right: 8px;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      color: #f3f0ff; font-size: 8px; font-weight: 600;
+      padding: 3px 8px; border-radius: 20px;
+    }
+
+    .body { padding: 12px; }
+    .tag { font-size: 9px; color: var(--purple-light); background: var(--tag-bg);
+      border: 1px solid var(--tag-border); border-radius: 20px;
+      padding: 2px 8px; margin-bottom: 8px; display: inline-block;
+    }
+    .title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; margin-bottom: 6px; }
+    .desc { font-size: 10px; color: var(--muted); line-height: 1.4; margin-bottom: 12px; }
+
+    .btn {
+      display: block; width: 100%; padding: 8px 0;
+      background: linear-gradient(90deg, #5b21b6, #1d4ed8);
+      color: #ede9fe; font-size: 10px; font-weight: 600;
+      border: none; border-radius: 7px; text-align: center;
+    }
+
+    footer { text-align: center; padding: 2rem; color: #3d2f5e; font-size: 11px; }
+
+    @media (max-width: 900px) {
+      .content { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: relative; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="snow"></canvas>
+
+<div class="content">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h3>Gêneros</h3>
+    <div id="genre-list"></div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="hero">
+      <div class="logo">
+        <div class="logo-icon">📚</div>
+        <span class="logo-txt">MangáVerse</span>
+      </div>
+      <p class="hero-sub">Sua biblioteca virtual de mangás</p>
+    </header>
+
+    <input type="text" id="search" class="search-bar" placeholder="🔍 Buscar por nome ou gênero...">
+
+    <div class="sec-title">Coleção em destaque</div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<footer>© 2025 MangáVerse — Feito com 💜 para fãs de mangá</footer>
+
+<script>
+  // ── DADOS COM CAPAS CORRIGIDAS ──
+  const mangas = [
+    {
+      title: "Ashita no Joe",
+      tag: "Esportes · Clássico",
+      desc: "A lenda do boxe que tocou o coração do Japão.",
+      url: "https://myanimelist.net/manga/1303/Ashita_no_Joe",
+      cover: "https://m.media-amazon.com/images/I/81oYEfvpkLL._AC_UF1000,1000_QL80_.jpg" ,
+      genres: ["esportes", "clássico", "drama"]
+    },
+    {
+      title: "Chainsaw Man",
+      tag: "Ação · Seinen",
+      desc: "Denji funde-se com seu diabo motosserra.",
+      url: "https://myanimelist.net/manga/116778/Chainsaw_Man",
+      cover: "https://cdn.myanimelist.net/images/manga/3/216464l.jpg",
+      genres: ["ação", "seinen"]
+    },
+    {
+      title: "Evangelion",
+      tag: "Sci-fi · Mecha",
+      desc: "Pilotos adolescentes enfrentam anjos colossais.",
+      url: "https://myanimelist.net/manga/698/Shinseiki_Evangelion",
+      cover: "https://preview.redd.it/posting-favorite-chapter-covers-sadamotos-manga-v0-ctkq65o2lem71.jpg?width=640&crop=smart&auto=webp&s=7a20025d33f3b287983860c7932266e651814a2b",
+      genres: ["sci-fi", "mecha", "drama"]
+    },
+    {
+      title: "Juujika no Rokunin",
+      tag: "Thriller · Seinen",
+      desc: "Uma vingança fria e calculada.",
+      url: "https://myanimelist.net/manga/125076/Juujika_no_Rokunin",
+      cover: "https://down-br.img.susercontent.com/file/br-11134207-7r98o-lsn1ca4wgft962",
+      genres: ["thriller", "seinen", "drama"]
+    },
+    {
+      title: "Vagabond",
+      tag: "Histórico · Samurai",
+      desc: "A jornada épica de Miyamoto Musashi.",
+      url: "https://myanimelist.net/manga/656/Vagabond?q=vagabond&cat=manga",
+      cover: "https://cdn.myanimelist.net/images/manga/1/259070l.jpg",
+      genres: ["histórico", "samurai"]
+    },
+    {
+      title: "Hajime no Ippo",
+      tag: "Esportes · Boxe",
+      desc: "Um jovem tímido descobre sua força no boxe.",
+      url: "https://myanimelist.net/manga/7/Hajime_no_Ippo",
+      cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdpE2WLXNtT-1P8ERIEfRZX9q8cAdQF9913Q&s",
+      genres: ["esportes", "boxe"]
+    },
+    {
+      title: "Bleach",
+      tag: "Shonen · Fantasia",
+      desc: "Ichigo torna-se um Shinigami substituto.",
+      url: "https://myanimelist.net/manga/12/Bleach",
+      cover: "https://m.media-amazon.com/images/I/51oml5KiDNL._AC_UF1000,1000_QL80_.jpg",
+      genres: ["shonen", "fantasia", "ação"]
+    },
+    {
+      title: "Dragon Ball Z",
+      tag: "Shonen · Aventura",
+      desc: "Goku e os Guerreiros Z defendem a Terra.",
+      url: "https://myanimelist.net/manga/42/Dragon_Ball?q=dragon%20ball%20&cat=manga",
+      cover: "https://cdn.myanimelist.net/images/manga/1/267793l.jpg",
+      genres: ["shonen", "aventura"]
+    }
+  ];
+
+  const grid = document.getElementById('grid');
+  const searchInput = document.getElementById('search');
+  let activeGenre = null;
+
+  // Render cards
+  function renderMangas(filteredMangas) {
+    grid.innerHTML = '';
+    filteredMangas.forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="cover-wrap">
+          <img src="${m.cover}" alt="${m.title}" loading="lazy"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="cover-fallback">📖</div>
+          <span class="badge">MANGÁ</span>
+        </div>
+        <div class="body">
+          <span class="tag">${m.tag}</span>
+          <div class="title">${m.title}</div>
+          <div class="desc">${m.desc}</div>
+          <a class="btn" href="${m.url}" target="_blank">Saiba mais →</a>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // Inicial render
+  renderMangas(mangas);
+
+  // Search
+  searchInput.addEventListener('input', () => {
+    const term = searchInput.value.toLowerCase();
+    const filtered = mangas.filter(m => 
+      m.title.toLowerCase().includes(term) || 
+      m.genres.some(g => g.includes(term)) ||
+      m.tag.toLowerCase().includes(term)
+    );
+    renderMangas(filtered);
+  });
+
+  // Sidebar Genres
+  const genres = [...new Set(mangas.flatMap(m => m.genres))];
+  const genreList = document.getElementById('genre-list');
+
+  genres.forEach(genre => {
+    const btn = document.createElement('button');
+    btn.className = 'genre-btn';
+    btn.textContent = genre.charAt(0).toUpperCase() + genre.slice(1);
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      
+      if (activeGenre === genre) {
+        activeGenre = null;
+        btn.classList.remove('active');
+        renderMangas(mangas);
+      } else {
+        activeGenre = genre;
+        const filtered = mangas.filter(m => m.genres.includes(genre));
+        renderMangas(filtered);
+      }
+    });
+    genreList.appendChild(btn);
+  });
+
+  // Snow effect (mantido)
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let W, H, flakes = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function makeFlake() {
+    return { x: Math.random() * W, y: Math.random() * H - H, r: Math.random() * 2.8 + 0.4,
+      speed: Math.random() * 1.3 + 0.3, drift: Math.random() * 0.6 - 0.3,
+      opacity: Math.random() * 0.6 + 0.2, wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: Math.random() * 0.02 + 0.005 };
+  }
+
+  for (let i = 0; i < 160; i++) flakes.push(makeFlake());
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    flakes.forEach(f => {
+      f.wobble += f.wobbleSpeed;
+      f.x += Math.sin(f.wobble) * 0.4 + f.drift;
+      f.y += f.speed;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${f.opacity})`;
+      ctx.fill();
+      if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+</script>
+</body>
+</html>
